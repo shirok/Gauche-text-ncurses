@@ -13,6 +13,12 @@
 (define-type <WINDOW*> (make-c-opaque-pointer-type 'WINDOW))
 (define-type <SCREEN*> (make-c-opaque-pointer-type 'SCREEN))
 
+(define-type attr_t <uint>)
+
+;; These two are used internally
+(define-type chtype <uint32>)
+(define-type mmask_t <uint32>)
+
 (with-ffi (dlopen "libncurses" :versions '(6)) (:c-headers ("ncurses.h"))
   ;; Constants
   ;; NB: TRUE and FALSE are omitted; use #t and #f.
@@ -61,6 +67,15 @@
   (define-c-constant WA_TOP)
   (define-c-constant WA_VERTICAL)
   (define-c-constant WA_ITALIC)
+
+  ;; This is internal macros to define A_* constants.  We need them
+  ;; to define COLOR_PAIR
+  (define-c-constant NCURSES_ATTR_SHIFT)
+  (define (NCURSES_BITS mask shift)     ;this is macro in ncurses.h
+    (ash mask (+ shift NCURSES_ATTR_SHIFT)))
+
+  (define (COLOR_PAIR n)
+    (logand (NCURSES_BITS n 0) A_COLOR))
 
   ;; curs_color(3x) - colors
   (define-c-constant COLOR_BLACK)
@@ -216,31 +231,57 @@
   ;; attroff(3)
   ;; NB: Functons operates on stdscr are macros, so we can't use
   ;; define-c-function.
+  ;; NB: The 'opts' arg is unused, so
   (define (attroff attrs) (wattroff stdscr attrs))
   (define-c-function wattroff `(,<WINDOW*> int) 'int)
   (define (attron attrs) (wattron stdscr attrs))
   (define-c-function wattron `(,<WINDOW*> int) 'int)
   (define (attrset attrs) (wattron stdscr attrs))
   (define-c-function wattrset `(,<WINDOW*> int) 'int)
-  (define (color-set color-pair opts) (wcolor-set stdscr color-pair opts))
-  (define-c-function wcolor-set `(,<WINDOW*> short void*) 'int)
+  (define (color-set color-pair :optional (opts (null-pointer-handle)))
+    (%wcolor-set stdscr color-pair opts))
+  (define (wcolor-set win color-pair :optional (opts (null-pointer-handle)))
+    (%wcolor-set win color-pair opts))
+  (define-c-function %wcolor-set `(,<WINDOW*> short void*) 'int)
   (define (standend) (wstandend stdscr))
   (define-c-function wstandend `(,<WINDOW*>) 'int)
   (define (standout) (wstandout stdscr))
   (define-c-function wstandout `(,<WINDOW*>) 'int)
-  ;; Followigs need attr_t
-  ;; attr-get - maybe return color-pair arg as well
-  ;; wattr-get - ditto
-  ;; attr-off
-  ;; wattr-off
-  ;; attr-on
-  ;; wattr-on
-  ;; attr-set
-  ;; wattr-set
-  ;; chgat
-  ;; wchgat
-  ;; mvchgat
-  ;; mvwcgat
+  (define (attr-get :optional (opts (null-pointer-handle)))
+    (wattr-get stdscr opts))
+  (define (wattr-get win :optional (opts (null-pointer-handle)))
+    (let* ([pa (make-native-handle (make-c-pointer-type attr_t))]
+           [pp (make-native-handle (make-c-pointer-type <short>))]
+           [r (%wattr-get win pa pp opts)])
+      (when (eqv? r ERR)
+        (error "wattr_get failed"))
+      (values (native* pa) (native* pp))))
+  (define-c-function %wattr-get `(,<WINDOW*> (,attr_t *) short* void*) 'int)
+  (define (attr-on attrs :optional (opts (null-pointer-handle)))
+    (%wattr-on stdscr attrs opts))
+  (define (wattr-on win attrs :optional (opts (null-pointer-handle)))
+    (%wattr-on win attrs opts))
+  (define-c-function %wattr-on `(,<WINDOW*> ,attr_t void*) 'int)
+  (define (attr-off attrs :optional (opts (null-pointer-handle)))
+    (%wattr-off stdscr attrs opts))
+  (define (wattr-off win attrs :optional (opts (null-pointer-handle)))
+    (%wattr-off win attrs opts))
+  (define-c-function %wattr-off `(,<WINDOW*> ,attr_t void*) 'int)
+  (define (attr-set attrs cpair :optional (opts (null-pointer-handle)))
+    (%wattr-set stdscr attrs cpair opts))
+  (define (wattr-set win attrs cpair :optional (opts (null-pointer-handle)))
+    (%wattr-set win attrs cpair opts))
+  (define-c-function %wattr-set `(,<WINDOW*> ,attr_t short void*) 'int)
+  (define (chgat n attr color :optional (opts (null-pointer-handle)))
+    (%wchgat stdscr n attr color opts))
+  (define (wchgat win n attr color :optional (opts (null-pointer-handle)))
+    (%wchgat win n attr color opts))
+  (define-c-function %wchgat `(,<WINDOW*> int ,attr_t short void*) 'int)
+  (define (mvchgat y x n attr color :optional (opts (null-pointer-handle)))
+    (%mvwchgat stdscr y x n attr color opts))
+  (define (mvwchgat win y x n attr color :optional (opts (null-pointer-handle)))
+    (%mvwchgat win y x n attr color opts))
+  (define-c-function %mvwchgat `(,<WINDOW*> int int int ,attr_t short void*) 'int)
 
   ;; cbreak(3)
   (define-c-function cbreak '() 'int)
@@ -374,4 +415,28 @@
   (define-c-function mvprintw `(int int ,<c-string> ...) 'int)
   (define-c-function mvwprintw `(int int ,<WINDOW*> ,<c-string> ...) 'int)
   ;; vwprintw, vw_printw - no va_list
+
+  ;; start_color(3)
+  (define-c-function start-color '() 'int)
+  (define-c-function init-pair `(short short short) 'int)
+  (define-c-function init-color `(short short short short) 'int)
+  (define-c-function has-colors '() 'bool)
+  (define-c-function can-change-color '() 'bool)
+  (define-c-function %color-content '(short short* short* short*) 'int)
+  (define (color-content color)
+    (let* ([pr (make-native-handle (make-c-pointer-type <short>))]
+           [pg (make-native-handle (make-c-pointer-type <short>))]
+           [pb (make-native-handle (make-c-pointer-type <short>))]
+           [r (%color-content color pr pg pb)])
+      (if (eqv? r ERR)
+        (values #f #f #f)
+        (values (native* pr) (native* pg) (native* pb)))))
+  (define-c-function %pair-content `(short short* short*) 'int)
+  (define (pair-content cpair)
+    (let* ([pfg (make-native-handle (make-c-pointer-type <short>))]
+           [pbg (make-native-handle (make-c-pointer-type <short>))]
+           [r (%pair-content cpair pfg pbg)])
+      (if (eqv? r ERR)
+        (values #f #f)
+        (values (native* pfg) (native* pbg)))))
   )
