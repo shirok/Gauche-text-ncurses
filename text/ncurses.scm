@@ -237,6 +237,17 @@
   (define-c-variable ESCDELAY <int>)
   (define-c-variable TABSIZE <int>)
 
+  ;; addch(3)
+  (define (addch ch) (waddch stdscr ch))
+  (define (waddch win ch) (%waddch win (->chtype ch)))
+  (define-c-function %waddch `(,<WINDOW*> ,chtype) 'int)
+  (define (mvaddch y x ch) (mvwaddch stdscr y x ch))
+  (define (mvwaddch win y x ch) (%mvwaddch win y x (->chtype ch)))
+  (define-c-function %mvwaddch `(,<WINDOW*> int int ,chtype) 'int)
+  (define (echochar ch) (wechochar stdscr ch))
+  (define (wechochar win ch) (%wechochar win (->chtype ch)))
+  (define-c-function %wechochar `(,<WINDOW*> ,chtype) 'int)
+
   ;; attroff(3)
   ;; NB: Functons operates on stdscr are macros, so we can't use
   ;; define-c-function.
