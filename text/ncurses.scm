@@ -457,7 +457,7 @@
   (define-c-function printw `(,<c-string> ...) 'int)
   (define-c-function wprintw `(,<WINDOW*> ,<c-string> ...) 'int)
   (define-c-function mvprintw `(int int ,<c-string> ...) 'int)
-  (define-c-function mvwprintw `(int int ,<WINDOW*> ,<c-string> ...) 'int)
+  (define-c-function mvwprintw `(,<WINDOW*> int int ,<c-string> ...) 'int)
   ;; vwprintw, vw_printw - no va_list
 
   ;; start_color(3)
