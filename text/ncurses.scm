@@ -15,8 +15,17 @@
 
 (define-type attr_t <uint>)
 
-;; These two are used internally
+;; ncurses passes character as chtype to cover wide characters as well.
+;; We allow both Scheme character and integer, and returns Scheme character.
 (define-type chtype <uint32>)
+(define (->chtype obj)
+  (cond [(char? obj) (char->integer obj)]
+        [(exact-integer? obj)
+         (assume-type obj chtype "Integer out of range for chtype:" obj)
+         obj]
+        [else (error "character or exact integer required, but got:" obj)]))
+(define (chtype-> ch) (integer->char ch))
+
 (define-type mmask_t <uint32>)
 
 (with-ffi (dlopen "libncurses" :versions '(6)) (:c-headers ("ncurses.h"))
@@ -282,6 +291,30 @@
   (define (mvwchgat win y x n attr color :optional (opts (null-pointer-handle)))
     (%mvwchgat win y x n attr color opts))
   (define-c-function %mvwchgat `(,<WINDOW*> int int int ,attr_t short void*) 'int)
+
+  ;; border(3)
+  (define (border ls rs ts bs tl tr bl br)
+    (wborder stdscr ls rs ts bs tl tr bl br))
+  (define (wborder win ls rs ts bs tl tr bl br)
+    (%wborder win (->chtype ls) (->chtype rs) (->chtype ts) (->chtype bs)
+              (->chtype tl) (->chtype tr) (->chtype bl) (->chtype br)))
+  (define-c-function %wborder `(,<WINDOW*>
+                                ,chtype ,chtype ,chtype ,chtype
+                                ,chtype ,chtype ,chtype ,chtype) 'int)
+  (define (box win verch horch) (%box win (->chtype verch) (->chtype horch)))
+  (define-c-function %box `(,<WINDOW*> ,chtype ,chtype) 'int)
+  (define (hline ch n) (whline stdscr ch n))
+  (define (whline win ch n) (%whline win (->chtype ch) n))
+  (define-c-function %whline `(,<WINDOW*> ,chtype int) 'int)
+  (define (vline ch n) (wvline stdscr ch n))
+  (define (wvline ch n) (%wvline stdscr (->chtype ch) n))
+  (define-c-function %wvline `(,<WINDOW*> ,chtype int) 'int)
+  (define (mvhline y x ch n) (mvwhline stdscr y x ch n))
+  (define (mvwhline win y x ch n) (%mvwhline win y x (->chtype ch) n))
+  (define-c-function %mvwhline `(,<WINDOW*> int int ,chtype int) 'int)
+  (define (mvvline y x ch n) (mvwvline stdscr y x ch n))
+  (define (mvwvline win y x ch n) (%mvwvline win y x (->chtype ch) n))
+  (define-c-function %mvwvline `(,<WINDOW*> int int ,chtype int) 'int)
 
   ;; cbreak(3)
   (define-c-function cbreak '() 'int)
