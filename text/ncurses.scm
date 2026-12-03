@@ -28,6 +28,15 @@
 
 (define-type mmask_t <uint32>)
 
+(define-type <MEVENT>
+  (native-type `(.struct MEVENT
+                         (id::short
+                          x::int
+                          y::int
+                          z::int
+                          bstate::,mmask_t))))
+(define-type <MEVENT*> (make-c-pointer-type <MEVENT>))
+
 (with-ffi (dlopen "libncurses" :versions '(6)) (:c-headers ("ncurses.h"))
   ;; Constants
   ;; NB: TRUE and FALSE are omitted; use #t and #f.
@@ -318,7 +327,7 @@
   (define (whline win ch n) (%whline win (->chtype ch) n))
   (define-c-function %whline `(,<WINDOW*> ,chtype int) 'int)
   (define (vline ch n) (wvline stdscr ch n))
-  (define (wvline ch n) (%wvline stdscr (->chtype ch) n))
+  (define (wvline win ch n) (%wvline win (->chtype ch) n))
   (define-c-function %wvline `(,<WINDOW*> ,chtype int) 'int)
   (define (mvhline y x ch n) (mvwhline stdscr y x ch n))
   (define (mvwhline win y x ch n) (%mvwhline win y x (->chtype ch) n))
@@ -415,6 +424,28 @@
   (define-c-function getmaxy `(,<WINDOW*>) 'int)
   (define-c-function getparx `(,<WINDOW*>) 'int)
   (define-c-function getpary `(,<WINDOW*>) 'int)
+
+  ;; getmouse(3)
+  (define-c-function has-mouse '() 'bool)
+  (define-c-function getmouse `(,<MEVENT*>) 'int)
+  (define-c-function ungetmouse `(,<MEVENT*>) 'int)
+  (define-c-function %mousemask `(,mmask_t (,mmask_t *)) mmask_t)
+  (define (mousemask newmask)
+    (let* ([oldmask (make-c-array-handle mmask_t 1)]
+           [actual (%mousemask newmask oldmask)])
+      (values actual (native-aref oldmask 0))))
+  (define-c-function wenclose `(,<WINDOW*> int int) 'bool)
+  (define-c-function %wmouse-trafo `(,<WINDOW*> int* int* bool) 'bool)
+  (define (mouse-trafo y x to-screen?) (wmouse-trafo stdscr y x to-screen?))
+  (define (wmouse-trafo win y x to-screen?)
+    (let ([py (make-c-array-handle 'int 1)]
+          [px (make-c-array-handle 'int 1)])
+      (set! (native-aref py 0) y)
+      (set! (native-aref px 0) x)
+      (if (%wmouse-trafo win px py to-screen?)
+        (values (native-aref py 0) (native-aref px 0))
+        (values #f #f))))
+  (define-c-function mouseinterval '(int) 'int)
 
   ;; getstr(3)
   ;; For safety, we always call length-limited version.
