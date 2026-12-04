@@ -365,6 +365,12 @@
   (define (clrtoeol) (wclrtoeol stdscr))
   (define-c-function wclrtoeol `(,<WINDOW*>) 'int)
 
+  ;; copywin(3)
+  (define-c-function overlay `(,<WINDOW*> ,<WINDOW*>) 'int) ; src, dst
+  (define-c-function overwrite `(,<WINDOW*> ,<WINDOW*>) 'int) ; src, dst
+  (define-c-function copywin `(,<WINDOW*> ,<WINDOW*>
+                               int int int int int int int) 'int)
+
   ;; curs_initscr (3x) - initialization & teardown
   (define-c-function initscr () <WINDOW*>)
   (define-c-function endwin () 'int)
@@ -406,6 +412,15 @@
   (define-c-function doupdate '() 'int)
   (define-c-function redrawwin `(,<WINDOW*>) 'int)
   (define-c-function wredrawln `(,<WINDOW*> int int) 'int)
+
+  ;; def_prog_mode(3)
+  (define-c-function def-prog-mode '() 'int)
+  (define-c-function def-shell-mode '() 'int)
+  (define-c-function reset-prog-mode '() 'int)
+  (define-c-function reset-shell-mode '() 'int)
+  (define-c-function resetty '() 'int)
+  (define-c-function savetty '() 'int)
+
 
   ;; getch(3)
   (define-c-function getch '() 'int)
@@ -480,6 +495,46 @@
   (define (getmaxyx win) (values (getmaxy win) (getmaxx win)))
   (define (getparyx win) (values (getpary win) (getparx win)))
 
+  ;; getwin(3)
+  (define-c-function %unctrl `(,chtype) <c-string>)
+  (define (unctrl c) (%unctrl (->chtype c)))
+  ;; wunctrl - need wchar_t, cchar_t
+  (define-c-function keyname '(int) <c-string>)
+  ;; key_name - need wchar_t
+  (define-c-function filter '() 'void)
+  (define-c-function nofilter '() 'void)
+  (define-c-function use-env `(bool) 'void)
+  (define-c-function %putwin `(,<WINDOW*> ,<FILE*>) 'int)
+  (define (putwin win port) (%putwin win (port->FILE* port)))
+  (define-c-function %getwin `(,<FILE*>) <WINDOW*>)
+  (define (getwin port) (%getwin (port->FILE* port)))
+  (define-c-function delay-output `(int) 'int)
+  (define-c-function flushinp '() 'int)
+
+  ;; is_cleared(3)
+  (define-c-function is-cleared `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-idcok `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-idlok `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-immedok `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-keypad `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-leaveok `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-nodelay `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-notimeout `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-scrollok `(,<WINDOW*>) <c-bool>)
+  (define-c-function is-syncok `(,<WINDOW*>) <c-bool>)
+  (define-c-function %wgetparent `(,<WINDOW*>) <WINDOW*>)
+  (define (wgetparent win)
+    (let1 p (%wgetparent win)
+      (if (null-pointer-handle? p) #f p)))
+  (define-c-function %wgetscrreg `(,<WINDOW*> int* int*) 'int)
+  (define (wgetscrreg win)
+    (let* ([ptop (make-c-array-handle 'int 1)]
+           (pbottom (make-c-array-handle 'int 1))
+           [r (%wgetscrreg win ptop pbottom)])
+      (if (= r OK)
+        (values (native-aref ptop 0) (native-aref pbottom 0))
+        (values #f #f))))
+
   ;; move(3)
   (define (move y x) (wmove stdscr y x))
   (define-c-function wmove `(,<WINDOW*> int int) 'int)
@@ -490,6 +545,12 @@
   (define-c-function mvprintw `(int int ,<c-string> ...) 'int)
   (define-c-function mvwprintw `(,<WINDOW*> int int ,<c-string> ...) 'int)
   ;; vwprintw, vw_printw - no va_list
+
+  ;; scr_dump(3)
+  (define-c-function scr-dump `(,<c-string>) 'int)
+  (define-c-function scr-restore `(,<c-string>) 'int)
+  (define-c-function scr-init `(,<c-string>) 'int)
+  (define-c-function scr-set `(,<c-string>) 'int)
 
   ;; start_color(3)
   (define-c-function start-color '() 'int)
