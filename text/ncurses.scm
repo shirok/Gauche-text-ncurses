@@ -246,6 +246,53 @@
   (define-c-variable ESCDELAY <int>)
   (define-c-variable TABSIZE <int>)
 
+  (define-c-variable acs-map (native-type `(.array ,chtype (*))))
+  (define (%ncurses-acs ch)
+    (let1 idx (->chtype ch)
+      (assume (<= 0 idx 255) "ACS array index out of range: ~s" idx)
+      (native-aref acs-map idx)))
+  ;; The ACS_* values can only be referenced after initscr()
+  ;; so we use id macro
+  (define-syntax define-acs
+    (syntax-rules ()
+      [(_ name ch)
+       (define-syntax name
+         (make-id-transformer
+          (syntax-rules+ ()
+            [_ (%ncurses-acs ch)])))]))
+  (define-acs ACS_ULCORNER #\l) ; upper left corner
+  (define-acs ACS_LLCORNER #\m) ; lower left corner
+  (define-acs ACS_URCORNER #\k) ; upper right corner
+  (define-acs ACS_LRCORNER #\j) ; lower right corner
+  (define-acs ACS_LTEE     #\t) ; tee pointing right
+  (define-acs ACS_RTEE     #\u) ; tee pointing left
+  (define-acs ACS_BTEE     #\v) ; tee pointing up
+  (define-acs ACS_TTEE     #\w) ; tee pointing down
+  (define-acs ACS_HLINE    #\q) ; horizontal line
+  (define-acs ACS_VLINE    #\x) ; vertical line
+  (define-acs ACS_PLUS     #\n) ; large plus or crossover
+  (define-acs ACS_S1       #\o) ; scan line 1
+  (define-acs ACS_S9       #\s) ; scan line 9
+  (define-acs ACS_DIAMOND  #\`) ; diamond
+  (define-acs ACS_CKBOARD  #\a) ; checker board (stipple)
+  (define-acs ACS_DEGREE   #\f) ; degree symbol
+  (define-acs ACS_PLMINUS  #\g) ; plus/minus
+  (define-acs ACS_BULLET   #\~) ; bullet
+  (define-acs ACS_LARROW   #\,) ; arrow pointing left
+  (define-acs ACS_RARROW   #\+) ; arrow pointing right
+  (define-acs ACS_DARROW   #\.) ; arrow pointing down
+  (define-acs ACS_UARROW   #\-) ; arrow pointing up
+  (define-acs ACS_BOARD    #\h) ; board of squares
+  (define-acs ACS_LANTERN  #\i) ; lantern symbol
+  (define-acs ACS_BLOCK    #\0) ; solid square blocky
+  (define-acs ACS_S3       #\p) ; scan line 3
+  (define-acs ACS_S7       #\r) ; scan line 7
+  (define-acs ACS_LEQUAL   #\y) ; less/equal
+  (define-acs ACS_GEQUAL   #\z) ; greater/equal
+  (define-acs ACS_PI       #\{) ; Pi
+  (define-acs ACS_NEQUAL   #\|) ; not equal
+  (define-acs ACS_STERLING #\}) ; UK pound sign
+
   ;; addch(3)
   (define (addch ch) (waddch stdscr ch))
   (define (waddch win ch) (%waddch win (->chtype ch)))
