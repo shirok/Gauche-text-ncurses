@@ -37,7 +37,7 @@
                           bstate::,mmask_t))))
 (define-type <MEVENT*> (make-c-pointer-type <MEVENT>))
 
-(with-ffi (dlopen "libncurses" :versions '(6)) (:c-headers ("ncurses.h"))
+(with-ffi (dlopen "libncurses") (:c-headers ("ncurses.h"))
   ;; Constants
   ;; NB: TRUE and FALSE are omitted; use #t and #f.
   (define-c-constant NCURSES_VERSION <c-string>)
