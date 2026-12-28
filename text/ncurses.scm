@@ -5,7 +5,135 @@
 (define-module text.ncurses
   (use gauche.native-type)
   (use gauche.ffi)
-  (export-all)                          ;for now
+  (export
+   ;; types
+   <WINDOW*> <SCREEN*> attr_t chtype mmask_t <MEVENT> <MEVENT*>
+
+   ;; constants
+   NCURSES_VERSION NCURSES_MOUSE_VERSION ERR OK
+
+   ;; curs_attr(3x) - video attributes
+   A_NORMAL A_ATTRIBUTES A_CHARTEXT A_COLOR A_STANDOUT A_UNDERLINE A_REVERSE
+   A_BLINK A_DIM A_BOLD A_ALTCHARSET A_INVIS A_PROTECT A_HORIZONTAL A_LEFT
+   A_LOW A_RIGHT A_TOP A_VERTICAL A_ITALIC WA_ATTRIBUTES WA_NORMAL
+   WA_STANDOUT WA_UNDERLINE WA_REVERSE WA_BLINK WA_DIM WA_BOLD WA_ALTCHARSET
+   WA_INVIS WA_PROTECT WA_HORIZONTAL WA_LEFT WA_LOW WA_RIGHT WA_TOP
+   WA_VERTICAL WA_ITALIC COLOR_PAIR
+
+   ;; curs_color(3x) - colors
+   COLOR_BLACK COLOR_RED COLOR_GREEN COLOR_YELLOW COLOR_BLUE COLOR_MAGENTA
+   COLOR_CYAN COLOR_WHITE
+
+   ;; curs_getch(3x) - key codes
+   KEY_CODE_YES KEY_MIN KEY_BREAK KEY_SRESET KEY_RESET KEY_DOWN KEY_UP
+   KEY_LEFT KEY_RIGHT KEY_HOME KEY_BACKSPACE KEY_F0 KEY_DL KEY_IL KEY_DC
+   KEY_IC KEY_EIC KEY_CLEAR KEY_EOS KEY_EOL KEY_SF KEY_SR KEY_NPAGE
+   KEY_PPAGE KEY_STAB KEY_CTAB KEY_CATAB KEY_ENTER KEY_PRINT KEY_LL KEY_A1
+   KEY_A3 KEY_B2 KEY_C1 KEY_C3 KEY_BTAB KEY_BEG KEY_CANCEL KEY_CLOSE
+   KEY_COMMAND KEY_COPY KEY_CREATE KEY_END KEY_EXIT KEY_FIND KEY_HELP
+   KEY_MARK KEY_MESSAGE KEY_MOVE KEY_NEXT KEY_OPEN KEY_OPTIONS KEY_PREVIOUS
+   KEY_REDO KEY_REFERENCE KEY_REFRESH KEY_REPLACE KEY_RESTART KEY_RESUME
+   KEY_SAVE KEY_SBEG KEY_SCANCEL KEY_SCOMMAND KEY_SCOPY KEY_SCREATE KEY_SDC
+   KEY_SDL KEY_SELECT KEY_SEND KEY_SEOL KEY_SEXIT KEY_SFIND KEY_SHELP
+   KEY_SHOME KEY_SIC KEY_SLEFT KEY_SMESSAGE KEY_SMOVE KEY_SNEXT KEY_SOPTIONS
+   KEY_SPREVIOUS KEY_SPRINT KEY_SREDO KEY_SREPLACE KEY_SRIGHT KEY_SRSUME
+   KEY_SSAVE KEY_SSUSPEND KEY_SUNDO KEY_SUSPEND KEY_UNDO KEY_MOUSE
+   KEY_RESIZE KEY_MAX KEY_F
+
+   ;; curs_mouse(3x) - mouse event masks
+   BUTTON1_RELEASED BUTTON1_PRESSED BUTTON1_CLICKED BUTTON1_DOUBLE_CLICKED
+   BUTTON1_TRIPLE_CLICKED BUTTON2_RELEASED BUTTON2_PRESSED BUTTON2_CLICKED
+   BUTTON2_DOUBLE_CLICKED BUTTON2_TRIPLE_CLICKED BUTTON3_RELEASED
+   BUTTON3_PRESSED BUTTON3_CLICKED BUTTON3_DOUBLE_CLICKED
+   BUTTON3_TRIPLE_CLICKED BUTTON4_RELEASED BUTTON4_PRESSED BUTTON4_CLICKED
+   BUTTON4_DOUBLE_CLICKED BUTTON4_TRIPLE_CLICKED BUTTON5_RELEASED
+   BUTTON5_PRESSED BUTTON5_CLICKED BUTTON5_DOUBLE_CLICKED
+   BUTTON5_TRIPLE_CLICKED BUTTON_CTRL BUTTON_SHIFT BUTTON_ALT
+   REPORT_MOUSE_POSITION ALL_MOUSE_EVENTS
+
+   ;; variables
+   curscr newscr stdscr ttytype COLORS COLOR_PAIRS COLS LINES ESCDELAY
+   TABSIZE
+
+   ;; ACS characters (valid only after initscr)
+   ACS_ULCORNER ACS_LLCORNER ACS_URCORNER ACS_LRCORNER ACS_LTEE ACS_RTEE
+   ACS_BTEE ACS_TTEE ACS_HLINE ACS_VLINE ACS_PLUS ACS_S1 ACS_S9 ACS_DIAMOND
+   ACS_CKBOARD ACS_DEGREE ACS_PLMINUS ACS_BULLET ACS_LARROW ACS_RARROW
+   ACS_DARROW ACS_UARROW ACS_BOARD ACS_LANTERN ACS_BLOCK ACS_S3 ACS_S7
+   ACS_LEQUAL ACS_GEQUAL ACS_PI ACS_NEQUAL ACS_STERLING
+
+   ;; addch(3x)
+   addch waddch mvaddch mvwaddch echochar wechochar
+
+   ;; attroff(3x)
+   attroff wattroff attron wattron attrset wattrset color-set wcolor-set
+   standend wstandend standout wstandout attr-get wattr-get attr-on wattr-on
+   attr-off wattr-off attr-set wattr-set chgat wchgat mvchgat mvwchgat
+
+   ;; border(3x)
+   border wborder box hline whline vline wvline mvhline mvwhline mvvline
+   mvwvline
+
+   ;; cbreak(3x)
+   cbreak nocbreak echo noecho halfdelay intrflush keypad meta nodelay raw
+   noraw qiflush noqiflush timeout wtimeout notimeout typeahead
+
+   ;; clear(3x)
+   erase werase clear wclear clrtobot wclrtobot clrtoeol wclrtoeol
+
+   ;; copywin(3x)
+   overlay overwrite copywin
+
+   ;; curs_initscr(3x) - initialization & teardown
+   initscr endwin isendwin newterm set-term delscreen
+
+   ;; curs_kernel(3x) - Low-level curses routines
+   def-prog-mode def-shell-mode reset-prog-mode reset-shell-mode resetty
+   savetty curs-set mvcur napms
+
+   ;; curs_window(3x) - Window manipulation
+   newwin delwin mvwin subwin derwin mvderwin dupwin wsyncup syncok
+   wcursyncup wsyncdown
+
+   ;; curs_refresh(3x) - Refresh windows or lines
+   refresh wrefresh wnoutrefresh doupdate redrawwin wredrawln
+
+   ;; getch(3x)
+   getch wgetch mvgetch mvwgetch ungetch has-key
+
+   ;; getbegx(3x)
+   getbegx getbegy getcurx getcury getmaxx getmaxy getparx getpary
+
+   ;; getmouse(3x)
+   has-mouse getmouse ungetmouse mousemask wenclose mouse-trafo wmouse-trafo
+   mouseinterval
+
+   ;; getstr(3x)
+   getstr getnstr mvgetstr mvgetnstr wgetstr wgetnstr mvwgetstr mvwgetnstr
+
+   ;; getyx(3x)
+   getyx getbegyx getmaxyx getparyx
+
+   ;; getwin(3x)
+   unctrl keyname filter nofilter use-env putwin getwin delay-output
+   flushinp
+
+   ;; is_cleared(3x)
+   is-cleared is-idcok is-idlok is-immedok is-keypad is-leaveok is-nodelay
+   is-notimeout is-scrollok is-syncok wgetparent wgetscrreg
+
+   ;; move(3x)
+   move wmove
+
+   ;; printw(3x)
+   printw wprintw mvprintw mvwprintw
+
+   ;; scr_dump(3x)
+   scr-dump scr-restore scr-init scr-set
+
+   ;; start_color(3x)
+   start-color init-pair init-color has-colors can-change-color
+   color-content pair-content)
   )
 (select-module text.ncurses)
 
@@ -312,7 +440,7 @@
   (define-c-function wattroff `(,<WINDOW*> int) 'int)
   (define (attron attrs) (wattron stdscr attrs))
   (define-c-function wattron `(,<WINDOW*> int) 'int)
-  (define (attrset attrs) (wattron stdscr attrs))
+  (define (attrset attrs) (wattrset stdscr attrs))
   (define-c-function wattrset `(,<WINDOW*> int) 'int)
   (define (color-set color-pair :optional (opts (null-pointer-handle)))
     (%wcolor-set stdscr color-pair opts))
